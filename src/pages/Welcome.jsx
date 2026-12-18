@@ -4,11 +4,11 @@ import { Icon, Logo } from '../icons'
 import { useStore } from '../store'
 import { Button, Modal, useToast } from '../ui'
 
-// `to` is where the user lands after logging in; SOS Lock has none because it works logged out.
+// Usable before logging in, like the quick actions on BNI and Livin' login screens. Payments still ask for the PIN.
 const FEATURES = [
-  { icon: 'smartphone', label: 'E-Wallet', to: '/topup', text: 'Top up GoPay, OVO and DANA straight from your main account.' },
-  { icon: 'qr-code', label: 'QRIS', to: '/qr', text: 'Scan any QRIS code to pay a merchant, from your account or a pocket.' },
-  { icon: 'receipt', label: 'Split Bill', to: '/history', text: 'Open a payment in your history and send payment requests to friends.' },
+  { icon: 'smartphone', label: 'E-Wallet', to: '/quick/topup' },
+  { icon: 'qr-code', label: 'QRIS', to: '/quick/qr' },
+  { icon: 'receipt', label: 'Split Bill', to: '/quick/split' },
   { icon: 'shield-check', label: 'SOS Lock' },
 ]
 
@@ -18,7 +18,7 @@ export default function Welcome() {
   const nav = useNavigate()
   const toast = useToast()
   const [help, setHelp] = useState(false)
-  const [feature, setFeature] = useState(null)
+  const [sos, setSos] = useState(false)
 
   useEffect(() => {
     document.title = 'Welcome · VAloBank'
@@ -29,6 +29,7 @@ export default function Welcome() {
   const lock = () => {
     set((s) => ({ locked: true, card: { ...s.card, frozen: true } }))
     setHelp(false)
+    setSos(false)
     toast('Account locked. Cards are frozen and transfers are blocked.')
   }
 
@@ -49,27 +50,35 @@ export default function Welcome() {
         <ul className="welcome__features card" aria-label="What you can do">
           {FEATURES.map((f) => (
             <li key={f.label}>
-              <button type="button" className="welcome__feature" onClick={() => (f.to ? setFeature(f) : setHelp(true))}>
+              <button type="button" className="welcome__feature" onClick={() => (!f.to ? setSos(true) : state.locked ? toast('Your account is locked. Log in and unlock it first.') : nav(f.to))}>
                 <span className="quick__icon"><Icon name={f.icon} /></span>
                 {f.label}
               </button>
             </li>
           ))}
         </ul>
+        <p className="caption muted center">Tap a feature to use it now. No login needed, payments ask for your PIN.</p>
         {state.locked && <p className="banner banner--warning caption" role="status"><Icon name="lock" size={16} /> Account locked. Log in and unlock it with your PIN.</p>}
         <Button className="btn--block btn--lg" to="/login">Log in</Button>
         <Button variant="secondary" className="btn--block btn--lg" to="/register">Create account</Button>
         <p className="caption muted center">Version 1.0.0</p>
       </main>
 
-      {feature && (
-        <Modal title={feature.label} onClose={() => setFeature(null)} size="sm">
-          <div className="row row--sm">
-            <span className="tile-icon"><Icon name={feature.icon} /></span>
-            <p className="muted">{feature.text}</p>
-          </div>
-          <Button className="btn--block" onClick={() => nav('/login', { state: { next: feature.to } })}>Log in to continue</Button>
-          <Button variant="secondary" className="btn--block" onClick={() => setFeature(null)}>Not now</Button>
+      {sos && (
+        <Modal title={state.locked ? 'Account locked' : 'Lock your account?'} onClose={() => setSos(false)} size="sm">
+          {state.locked ? (
+            <p className="muted">Cards are frozen and transfers are blocked. Log in and unlock it with your PIN when you're ready.</p>
+          ) : (
+            <>
+              <p className="muted">Use SOS Lock if your phone is lost or someone else may be using your account. It works without logging in.</p>
+              <p className="banner banner--rose caption">
+                <Icon name="lock" size={18} />
+                <span><span className="strong block">Emergency lock</span>Cards freeze, transfers stop, and all devices sign out.</span>
+              </p>
+              <Button variant="danger" className="btn--block" onClick={lock}>Lock my account now</Button>
+            </>
+          )}
+          <Button variant="secondary" className="btn--block" onClick={() => setSos(false)}>{state.locked ? 'Close' : 'Cancel'}</Button>
         </Modal>
       )}
       {help && (

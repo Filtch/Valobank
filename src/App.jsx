@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { HashRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { Icon } from './icons'
 import Layout from './Layout'
 import { StoreProvider, useStore } from './store'
@@ -31,6 +31,20 @@ function Guard() {
   if (!state.auth) return <Navigate to={matchMedia('(max-width: 720px)').matches ? '/start' : '/login'} replace />
   if (state.locked) return <Locked />
   return <Layout />
+}
+
+// Pre-login quick actions, as on the Livin'/BNI login screens: no password, but every payment still asks for the PIN.
+const QUICK_HOME = { '/quick/qr': '/qr', '/quick/topup': '/topup', '/quick/split': '/history' }
+function QuickGuard() {
+  const { state } = useStore()
+  const { pathname } = useLocation()
+  if (state.locked) return <Navigate to="/welcome" replace />
+  if (state.auth) return <Navigate to={QUICK_HOME[pathname] ?? '/'} replace />
+  return (
+    <div className="app app--quick">
+      <div className="main"><Outlet /></div>
+    </div>
+  )
 }
 
 function Home() {
@@ -87,6 +101,11 @@ export default function App() {
             <Route path="/welcome" element={<Welcome />} />
             <Route path="/start" element={<Splash />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/quick" element={<QuickGuard />}>
+              <Route path="qr" element={<QrPay />} />
+              <Route path="topup" element={<TopUp />} />
+              <Route path="split" element={<SplitBill />} />
+            </Route>
             <Route element={<Guard />}>
               <Route index element={<Home />} />
               <Route path="transfer" element={<Transfer />} />

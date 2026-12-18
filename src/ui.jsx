@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Icon } from './icons'
 import { DEMO_PIN, hashSecret, useStore } from './store'
 
@@ -15,6 +15,9 @@ export function useNarrow() {
   }, [])
   return narrow
 }
+
+// True on the pre-login /quick/* pages, where "home" means the Welcome screen.
+export const useQuick = () => useLocation().pathname.startsWith('/quick')
 
 export function Button({ to, variant = 'primary', icon, children, className = '', ...rest }) {
   const cls = `btn btn--${variant} ${className}`

@@ -720,3 +720,5 @@ button.cal__day:hover { outline: 2px solid currentColor; outline-offset: -2px; }
 .acct-box { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: var(--r-md); background: var(--surface-muted); }
 .login__card .status-hero__icon { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--success-bg); }
 .welcome__main .btn--lg + .btn--lg { margin-top: -6px; }
+.app--quick { display: block; }
+.app--quick .topbar > .row, .app--quick .topbar__logo { display: none; }

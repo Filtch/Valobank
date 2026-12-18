@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Page } from '../Layout'
 import { Icon } from '../icons'
 import { FEE, fmtDate, fmtTime, rp, useStore } from '../store'
-import { AmountInput, Avatar, Button, Card, Chips, KV, PinModal, StatusHero, useNarrow } from '../ui'
+import { AmountInput, Avatar, Button, Card, Chips, KV, PinModal, StatusHero, useNarrow, useQuick } from '../ui'
 import { Limits, Processing, StaySafe } from './Transfer'
 
 const WALLETS = [
@@ -25,6 +25,7 @@ export default function TopUp() {
   const { state, set, pay } = useStore()
   const nav = useNavigate()
   const narrow = useNarrow()
+  const quick = useQuick()
   const [wallet, setWallet] = useState(WALLETS[0])
   const [phone, setPhone] = useState(state.user.phone)
   const [amount, setAmount] = useState(500000)
@@ -47,7 +48,7 @@ export default function TopUp() {
     setStep('processing')
     setTimeout(() => {
       const t = pay({ title: `Top Up ${wallet.name}`, kind: 'Top Up', amount: -total })
-      if (narrow) {
+      if (narrow && !quick) {
         // Mobile shows the shared Receipt page with history, as in Figma "7 Top Up Success".
         set({ lastTransfer: { id: t.id, to: owner, bank: wallet.name, acct: phone, amount, fee: FEE, date: t.date } })
         return nav('/receipt/' + t.id)
@@ -73,7 +74,7 @@ export default function TopUp() {
           ]} />
           <div className="row row--wrap">
             <Button variant="secondary" onClick={() => (setStep('form'), setDone(null))}>Top up again</Button>
-            <Button to="/">Back to Home</Button>
+            <Button to={quick ? '/welcome' : '/'}>{quick ? 'Done' : 'Back to Home'}</Button>
           </div>
         </Card>
       </Page>

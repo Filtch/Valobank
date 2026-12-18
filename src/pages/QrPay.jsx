@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Page } from '../Layout'
 import { Icon } from '../icons'
 import { rp, useStore } from '../store'
-import { AmountInput, Button, Card, KV, Modal, PinModal, StatusHero, useNarrow } from '../ui'
+import { AmountInput, Button, Card, KV, Modal, PinModal, StatusHero, useNarrow, useQuick } from '../ui'
 
 // Demo merchant from the Figma QR flow; the camera is simulated.
 const MERCHANT = { name: 'Kopi Senja', id: 'QRS-3815', city: 'Jakarta', amount: 85000 }
@@ -25,6 +25,8 @@ export default function QrPay() {
   const [amount, setAmount] = useState(MERCHANT.amount)
   const [receipt, setReceipt] = useState(null)
   const narrow = useNarrow()
+  const quick = useQuick()
+  const home = quick ? '/welcome' : '/'
 
   const sources = {
     main: { name: `Main Account •••• ${state.user.account}`, available: state.balance },
@@ -54,7 +56,7 @@ export default function QrPay() {
               <StatusHero title="Payment successful" amount={rp(amount)} eyebrow={narrow && 'Completed'} />
               <KV rows={[['Merchant', MERCHANT.name], ['Reference', receipt.id], !narrow && ['Paid from', src.name], ['Cashback', rp(cashback), 'pos strong']]} />
             </div>
-            <Button to="/">Back to Home</Button>
+            <Button to={home}>{quick ? 'Done' : 'Back to Home'}</Button>
           </Card>
           {!narrow && <Aside />}
         </div>
@@ -128,7 +130,7 @@ export default function QrPay() {
         {!narrow && (
           <div className="stack">
             <Aside />
-            <Button variant="secondary" to="/" icon="arrow-left">Return to Dashboard</Button>
+            <Button variant="secondary" to={home} icon="arrow-left">{quick ? 'Back' : 'Return to Dashboard'}</Button>
           </div>
         )}
       </div>

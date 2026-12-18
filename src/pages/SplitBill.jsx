@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Page } from '../Layout'
 import { Icon } from '../icons'
-import { fmtDate, rp, useStore } from '../store'
-import { AmountInput, Avatar, Button, Card, useNarrow, useToast } from '../ui'
+import { fmtDate, nowIso, rp, useStore } from '../store'
+import { AmountInput, Avatar, Button, Card, useNarrow, useQuick, useToast } from '../ui'
 
 const FRIENDS = [
   { initials: 'AP', first: 'Andi', name: 'Andi Pratama' },
@@ -29,8 +29,12 @@ export default function SplitBill() {
   const { state } = useStore()
   const nav = useNavigate()
   const toast = useToast()
-  const t = state.txns.find((x) => x.id === id)
-  const meta = state.lastTransfer?.id === id ? state.lastTransfer : null
+  const quick = useQuick()
+  const [bill, setBill] = useState(500000)
+  const [today] = useState(nowIso)
+  // Before login there is no payment to pick, so the user types the bill total (any bill, paid anywhere).
+  const t = quick ? { id: 'quick', kind: 'Bill', date: today, amount: -bill, title: 'Shared bill' } : state.txns.find((x) => x.id === id)
+  const meta = !quick && state.lastTransfer?.id === id ? state.lastTransfer : null
   const [picked, setPicked] = useState(['AP', 'DW', 'RA'])
   const [mode, setMode] = useState('equal') // equal | custom | item
   const [custom, setCustom] = useState({})
@@ -38,7 +42,7 @@ export default function SplitBill() {
   const narrow = useNarrow()
   const [note, setNote] = useState('Dinner on Friday, thanks guys!')
 
-  if (!t || t.amount >= 0)
+  if (!quick && (!t || t.amount >= 0))
     return (
       <Page title="Split bill">
         <Card>
@@ -57,13 +61,13 @@ export default function SplitBill() {
   const share = (f) => (mode === 'equal' ? each : mode === 'item' ? price(items[f.initials]) : custom[f.initials] ?? each)
   const others = people.reduce((a, f) => a + share(f), 0)
   const mine = total - others
-  const err = !people.length ? 'Choose at least one friend.' : mine < 0 ? `Shares add up to more than ${rp(total)}.` : ''
+  const err = quick && total < 10000 ? 'Enter a bill total of at least Rp 10.000.' : !people.length ? 'Choose at least one friend.' : mine < 0 ? `Shares add up to more than ${rp(total)}.` : ''
   const togglePick = (k) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]))
 
   const send = () => {
     if (err) return
     toast(`${people.length} payment request${people.length > 1 ? 's' : ''} sent`)
-    nav('/receipt/' + t.id)
+    nav(quick ? '/welcome' : '/receipt/' + t.id)
   }
 
   return (
@@ -83,9 +87,18 @@ export default function SplitBill() {
       <div className="grid grid--main">
         <div className="stack">
           <Card>
-            <p className="caption muted">From your {t.kind.toLowerCase()} · {fmtDate(t.date)}</p>
-            <p className="display-sm">{rp(total)}</p>
-            <p className="caption">{narrow ? 'Dinner with friends' : note || 'Shared payment'} · paid to {meta?.to ?? t.title}</p>
+            {quick ? (
+              <div className="field">
+                <label className="label" htmlFor="bill">Bill total</label>
+                <AmountInput id="bill" value={bill} onChange={setBill} invalid={total < 10000} />
+              </div>
+            ) : (
+              <>
+                <p className="caption muted">From your {t.kind.toLowerCase()} · {fmtDate(t.date)}</p>
+                <p className="display-sm">{rp(total)}</p>
+              </>
+            )}
+            <p className="caption">{quick ? 'Works for any bill, even one you paid somewhere else.' : `${narrow ? 'Dinner with friends' : note || 'Shared payment'} · paid to ${meta?.to ?? t.title}`}</p>
           </Card>
 
           <Card title="Split with" action={<span className="caption muted">{people.length} selected</span>} className={narrow ? 'card--bare' : ''}>

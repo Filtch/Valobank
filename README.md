@@ -11,6 +11,14 @@ npm run build    # static files in dist/
 Demo login: any User ID, password of 6+ characters. Demo PIN: `123456`.
 Data lives in the browser's localStorage. Settings > Reset demo data restores the Figma values.
 
+## Quick access
+
+On Welcome or Log in, choose E-Wallet, QRIS, Split Bill or SOS Lock without signing in.
+Enter your six-digit PIN at confirmation. A registered account uses its own PIN.
+These actions leave you signed out. Payments, QR scanning and requests are local simulations.
+Split Bill requests appear separately in History after login and do not debit the account.
+After SOS Lock, log in to unlock the account.
+
 ## Desktop and mobile
 
 Below 720px wide the app uses the "Mobile – 390" Figma layout (navy app bar, bottom tabs, mobile dashboard).

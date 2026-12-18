@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import QuickActions from '../QuickActions'
 import { Icon, Logo } from '../icons'
 import { SESSION_KEY, hashSecret, useStore } from '../store'
 import { Button, Modal } from '../ui'
@@ -74,6 +75,7 @@ export default function Login() {
       </section>
 
       <main className="login__panel">
+        <QuickActions />
         <form className="card login__card" onSubmit={submit} noValidate>
           <h1 className="h2">Welcome back</h1>
           <p className="caption muted">Log in to your VAloBank account.</p>

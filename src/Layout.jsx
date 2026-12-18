@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Icon, Logo } from './icons'
 import { rp, useStore } from './store'
-import { Avatar } from './ui'
+import { Avatar, useQuickHome } from './ui'
 import { useHoldRelease } from './pages/Transfer'
 
 const NAV = [
@@ -74,6 +74,21 @@ export function Notifications() {
 export function Header({ title, subtitle, home }) {
   const { state } = useStore()
   const nav = useNavigate()
+  const quickHome = useQuickHome()
+  const quick = !!quickHome
+  if (quick) {
+    return (
+      <header className="topbar">
+        <Link to={quickHome} replace className="topbar__back icon-btn" aria-label="Back">
+          <Icon name="arrow-left" />
+        </Link>
+        <div className="topbar__title">
+          <h1 className="h2">{title}</h1>
+          {subtitle && <p className="caption muted">{subtitle}</p>}
+        </div>
+      </header>
+    )
+  }
   // react-router keeps the history index in state; with nothing to go back to, Back goes home.
   const back = () => (window.history.state?.idx > 0 ? nav(-1) : nav('/'))
   return (

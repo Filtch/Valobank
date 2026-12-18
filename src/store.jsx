@@ -44,6 +44,7 @@ export const seed = () => ({
   pocketRules: { roundUp: true, salary: true, lockHoliday: false },
   settings: { privacy: false, simple: false, trusted: false },
   locked: false,
+  splitRequests: [],
   pinFails: 0,
   pinPausedUntil: 0,
   card: { frozen: false, singleUse: true, limit: 3000000, number: '4821 7730 1955 8042', exp: '09/29', cvv: '•••' },

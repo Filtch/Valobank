@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Page } from '../Layout'
 import { Icon } from '../icons'
-import { fmtDate, nowIso, rp, useStore } from '../store'
-import { AmountInput, Avatar, Button, Card, useNarrow, useQuick, useToast } from '../ui'
+import { fmtDate, newRef, nowIso, rp, useStore } from '../store'
+import { AmountInput, Avatar, Button, Card, KV, PinModal, useNarrow, useQuickHome, useToast } from '../ui'
 
 const FRIENDS = [
   { initials: 'AP', first: 'Andi', name: 'Andi Pratama' },
@@ -26,10 +26,12 @@ const price = (item) => MENU.find(([n]) => n === item)[1]
 
 export default function SplitBill() {
   const { id } = useParams()
-  const { state } = useStore()
+  const { state, set } = useStore()
   const nav = useNavigate()
   const toast = useToast()
-  const quick = useQuick()
+  const quickHome = useQuickHome()
+  const quick = !!quickHome
+  const [confirming, setConfirming] = useState(false)
   const [bill, setBill] = useState(500000)
   const [today] = useState(nowIso)
   // Before login there is no payment to pick, so the user types the bill total (any bill, paid anywhere).
@@ -61,13 +63,25 @@ export default function SplitBill() {
   const share = (f) => (mode === 'equal' ? each : mode === 'item' ? price(items[f.initials]) : custom[f.initials] ?? each)
   const others = people.reduce((a, f) => a + share(f), 0)
   const mine = total - others
-  const err = quick && total < 10000 ? 'Enter a bill total of at least Rp 10.000.' : !people.length ? 'Choose at least one friend.' : mine < 0 ? `Shares add up to more than ${rp(total)}.` : ''
+  const err =
+    quick && !Number.isSafeInteger(total) ? 'Enter a valid bill total.'
+    : quick && total < 10000 ? 'Enter a bill total of at least Rp 10.000.'
+    : !people.length ? 'Choose at least one friend.'
+    : quick && people.some((f) => share(f) <= 0) ? 'Enter a positive amount for each friend.'
+    : mine < 0 ? `Shares add up to more than ${rp(total)}.`
+    : ''
   const togglePick = (k) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]))
 
   const send = () => {
     if (err) return
+    // A request is not a debit. Keep it separate from the payment ledger.
+    const request = {
+      id: newRef('SB'), date: nowIso(), note: note.trim(), total: others,
+      shares: people.map((f) => ({ name: f.name, amount: share(f) })),
+    }
+    set((s) => ({ splitRequests: [request, ...s.splitRequests] }))
     toast(`${people.length} payment request${people.length > 1 ? 's' : ''} sent`)
-    nav(quick ? '/welcome' : '/receipt/' + t.id)
+    nav(quick ? quickHome : '/receipt/' + t.id, { replace: quick })
   }
 
   return (
@@ -80,7 +94,9 @@ export default function SplitBill() {
             <p className="caption muted">{mode === 'equal' ? 'Each friend pays' : 'Your share'}</p>
             <p className="h3">{rp(mode === 'equal' ? each : mine)}</p>
           </div>
-          <Button onClick={send} disabled={!!err}>Send {people.length} payment request{people.length === 1 ? '' : 's'}</Button>
+          <Button onClick={quick ? () => setConfirming(true) : send} disabled={!!err}>
+            {quick ? 'Review split' : `Send ${people.length} payment request${people.length === 1 ? '' : 's'}`}
+          </Button>
         </>
       }
     >
@@ -165,6 +181,16 @@ export default function SplitBill() {
           </Card>
         </div>
       </div>
+      {confirming && (
+        <PinModal title="Confirm split bill" confirmLabel="Send requests" onClose={() => setConfirming(false)} onSuccess={send}>
+          <KV rows={[
+            ['Bill total', rp(total)],
+            ...people.map((f) => [f.name, rp(share(f))]),
+            ['Total requested', rp(others), 'strong'],
+          ]} />
+          <p className="caption muted">This sends payment requests. No money leaves your account.</p>
+        </PinModal>
+      )}
     </Page>
   )
 }

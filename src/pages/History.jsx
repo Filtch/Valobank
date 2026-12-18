@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Page } from '../Layout'
 import { Icon } from '../icons'
 import { dayLabel, fmtDate, fmtTime, rp, useStore } from '../store'
-import { Card } from '../ui'
+import { Card, KV } from '../ui'
 
 export function TxnRow({ t, masked }) {
   const inbound = t.amount > 0
@@ -114,9 +114,26 @@ export function HistoryCard() {
 }
 
 export default function History() {
+  const { state } = useStore()
+  const amount = (n) => state.settings.privacy ? 'Rp •••••' : rp(n)
   return (
     <Page title="History" subtitle="Every transfer, payment and top up on your Main Account">
-      <HistoryCard />
+      <div className="stack">
+        <HistoryCard />
+        {state.splitRequests.length > 0 && (
+          <Card title="Split Bill requests">
+            {state.splitRequests.map((request) => (
+              <details key={request.id}>
+                <summary className="strong">
+                  {fmtDate(request.date)} · {fmtTime(request.date)} · {amount(request.total)}
+                </summary>
+                <KV rows={request.shares.map((s) => [s.name, amount(s.amount)])} />
+                {request.note && <p className="caption muted ellipsis">{request.note}</p>}
+              </details>
+            ))}
+          </Card>
+        )}
+      </div>
     </Page>
   )
 }

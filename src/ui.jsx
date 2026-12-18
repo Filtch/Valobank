@@ -16,8 +16,12 @@ export function useNarrow() {
   return narrow
 }
 
-// True on the pre-login /quick/* pages, where "home" means the Welcome screen.
-export const useQuick = () => useLocation().pathname.startsWith('/quick')
+// Only return to a public entry screen, even for a direct link to /quick/*.
+export function useQuickHome() {
+  const { pathname, state } = useLocation()
+  if (!pathname.startsWith('/quick/')) return null
+  return state?.fromLogin ? '/login' : '/welcome'
+}
 
 export function Button({ to, variant = 'primary', icon, children, className = '', ...rest }) {
   const cls = `btn btn--${variant} ${className}`
@@ -59,6 +63,7 @@ export function Modal({ title, onClose, children, size = 'md', dismissable = tru
     const d = ref.current
     const opener = document.activeElement
     d.showModal()
+    d.querySelector('.pin__input')?.focus()
     return () => opener?.focus?.()
   }, [])
   return (
@@ -122,14 +127,26 @@ export function PinModal({ title, children, confirmLabel = 'Confirm', onClose, o
   const { state, set } = useStore()
   const [pin, setPin] = useState('')
   const [error, setError] = useState('')
-  const paused = state.pinPausedUntil > Date.now()
+  const [now, setNow] = useState(Date.now)
+  const paused = state.pinPausedUntil > now
+  useEffect(() => {
+    if (!paused) return
+    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, state.pinPausedUntil - Date.now()))
+    return () => clearTimeout(timer)
+  }, [paused, state.pinPausedUntil])
 
+  const checking = useRef(false)
   const own = state.user.pinHash // set when the user registered and chose a PIN
   const submit = async (e) => {
     e.preventDefault()
-    if (paused) return
+    if (paused || checking.current) return
     if (pin.length < 6) return setError('Enter all 6 digits of your PIN.')
-    if (own ? (await hashSecret(pin)) !== own : pin !== DEMO_PIN) {
+    checking.current = true
+    const form = e.currentTarget
+    const valid = own ? (await hashSecret(pin)) === own : pin === DEMO_PIN
+    if (!form.isConnected) return
+    if (!valid) {
+      checking.current = false
       const fails = state.pinFails + 1
       setPin('')
       if (fails >= 3) {
@@ -151,7 +168,7 @@ export function PinModal({ title, children, confirmLabel = 'Confirm', onClose, o
           <span className="label" id="pin-label">
             Enter your 6-digit PIN
           </span>
-          <PinInput value={pin} onChange={(v) => (setPin(v), setError(''))} invalid={!!error} />
+          <PinInput label="Enter your 6-digit PIN" value={pin} onChange={(v) => (setPin(v), setError(''))} invalid={!!error} />
           {paused ? (
             <p className="field-error" role="alert">
               Too many wrong attempts. Try again after{' '}
@@ -160,7 +177,7 @@ export function PinModal({ title, children, confirmLabel = 'Confirm', onClose, o
           ) : error ? (
             <div role="alert">
               <p className="field-error">{error}</p>
-              <p className="caption muted">After 3 wrong attempts, transfers pause for 1 hour to protect your account.</p>
+              <p className="caption muted">After 3 wrong attempts, PIN confirmations pause for 1 hour.</p>
             </div>
           ) : (
             <p className="caption muted">{own ? 'Use the PIN you created when you signed up.' : 'Demo PIN: 123456'}</p>

@@ -539,7 +539,10 @@ button.cal__day:hover { outline: 2px solid currentColor; outline-offset: -2px; }
 .welcome__sub { color: #c7ced8; font-size: 14px; }
 .welcome__img { width: 100%; height: auto; margin-top: 8px; }
 .welcome__main { flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 0 20px 24px; }
-.welcome__features { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: -28px; padding: 16px 8px; position: relative; }
+.quick-access { display: grid; gap: 12px; width: 100%; }
+.login__panel .quick-access { max-width: 420px; }
+.welcome__main .quick-access { margin-top: -28px; position: relative; }
+.welcome__features { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 16px 8px; }
 .welcome__features li { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; text-align: center; }
 .welcome__features .quick__icon { width: 44px; height: 44px; }
 .welcome__main .btn--lg { margin-top: auto; }
@@ -702,7 +705,8 @@ button.cal__day:hover { outline: 2px solid currentColor; outline-offset: -2px; }
 .split-input:has(select) { width: 168px; }
 .m-hero__privacy { display: flex; align-items: center; gap: 6px; color: #c7ced8; margin-top: 4px; }
 .welcome__feature { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; padding: 4px 0; border: 0; border-radius: var(--r-sm); background: none; font: inherit; color: inherit; }
-.welcome__feature:hover .quick__icon { background: #fecdd3; }
+.welcome__feature:disabled { opacity: 0.48; }
+.welcome__feature:enabled:hover .quick__icon { background: #fecdd3; }
 .welcome__feature:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 /* Register */
 .reg-head { display: flex; flex-direction: column; gap: 10px; }
@@ -721,4 +725,10 @@ button.cal__day:hover { outline: 2px solid currentColor; outline-offset: -2px; }
 .login__card .status-hero__icon { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--success-bg); }
 .welcome__main .btn--lg + .btn--lg { margin-top: -6px; }
 .app--quick { display: block; }
-.app--quick .topbar > .row, .app--quick .topbar__logo { display: none; }
+.app--quick .main { padding-bottom: 0; }
+.app--quick .topbar { justify-content: flex-start; }
+.app--quick .topbar__back { display: grid; }
+@media (min-width: 721px) {
+  .app--quick .bottombar { padding-left: 190px; }
+  .app--quick .content { margin-inline: auto; }
+}

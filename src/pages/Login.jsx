@@ -145,6 +145,12 @@ export default function Login() {
             <Icon name="shield-check" size={16} /> Protected by VAloShield
           </p>
         </form>
+        <p className="caption muted center">
+          New to VAloBank?{' '}
+          <Link to="/register" className="link">
+            Create account
+          </Link>
+        </p>
         <p className="caption muted center">Need help? Contact support 24/7</p>
       </main>
 

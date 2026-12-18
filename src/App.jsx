@@ -5,6 +5,7 @@ import Layout from './Layout'
 import { StoreProvider, useStore } from './store'
 import { ToastProvider } from './ui'
 import Login from './pages/Login'
+import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
 import { Transfer, Receipt, Impact, Review, Hold, Canceled } from './pages/Transfer'
 import History from './pages/History'
@@ -93,6 +94,7 @@ export default function App() {
         <HashRouter>
           <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
             <Route path="/welcome" element={<Welcome />} />
             <Route element={<Guard />}>
               <Route index element={<Home />} />

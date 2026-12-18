@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Icon, Logo } from '../icons'
 import { useStore } from '../store'
 import { Button, Modal, useToast } from '../ui'
@@ -54,6 +54,12 @@ export default function Welcome() {
         </ul>
         {state.locked && <p className="banner banner--warning caption" role="status"><Icon name="lock" size={16} /> Account locked. Log in and unlock it with your PIN.</p>}
         <Button className="btn--block btn--lg" to="/login">Log in</Button>
+        <p className="caption muted center">
+          New to VAloBank?{' '}
+          <Link to="/register" className="link">
+            Create account
+          </Link>
+        </p>
         <p className="caption muted center">Version 1.0.0</p>
       </main>
 

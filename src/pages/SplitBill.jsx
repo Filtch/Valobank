@@ -1,0 +1,132 @@
+import { useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { Page } from '../Layout'
+import { fmtDate, rp, useStore } from '../store'
+import { AmountInput, Avatar, Button, Card, useToast } from '../ui'
+
+const FRIENDS = [
+  { initials: 'AP', first: 'Andi', name: 'Andi Pratama' },
+  { initials: 'DW', first: 'Dewi', name: 'Dewi Lestari' },
+  { initials: 'RA', first: 'Rama', name: 'Rama Joseph' },
+  { initials: 'SN', first: 'Sinta', name: 'Sinta Maharani' },
+  { initials: 'BU', first: 'Budi', name: 'Budi Santoso' },
+]
+
+export default function SplitBill() {
+  const { id } = useParams()
+  const { state } = useStore()
+  const nav = useNavigate()
+  const toast = useToast()
+  const t = state.txns.find((x) => x.id === id)
+  const meta = state.lastTransfer?.id === id ? state.lastTransfer : null
+  const [picked, setPicked] = useState(['AP', 'DW', 'RA'])
+  const [mode, setMode] = useState('equal') // equal | custom
+  const [custom, setCustom] = useState({})
+  const [note, setNote] = useState('Dinner on Friday, thanks guys!')
+
+  if (!t || t.amount >= 0)
+    return (
+      <Page title="Split bill">
+        <Card>
+          <div className="empty">
+            <p className="strong">Pick a payment to split</p>
+            <p className="caption muted">Open a receipt for money you sent or spent, then choose Split bill.</p>
+            <Button to="/history">Open history</Button>
+          </div>
+        </Card>
+      </Page>
+    )
+
+  const total = meta ? meta.amount : -t.amount
+  const people = FRIENDS.filter((f) => picked.includes(f.initials))
+  const each = Math.round(total / (people.length + 1))
+  const share = (f) => (mode === 'equal' ? each : custom[f.initials] ?? each)
+  const others = people.reduce((a, f) => a + share(f), 0)
+  const mine = total - others
+  const err = !people.length ? 'Choose at least one friend.' : mine < 0 ? `Shares add up to more than ${rp(total)}.` : ''
+  const togglePick = (k) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]))
+
+  const send = () => {
+    if (err) return
+    toast(`${people.length} payment request${people.length > 1 ? 's' : ''} sent`)
+    nav('/receipt/' + t.id)
+  }
+
+  return (
+    <Page
+      title="Split bill"
+      subtitle={`From your ${t.kind.toLowerCase()} · ${fmtDate(t.date)}`}
+      footer={
+        <>
+          <div>
+            <p className="caption muted">{mode === 'equal' ? 'Each friend pays' : 'Your share'}</p>
+            <p className="h3">{rp(mode === 'equal' ? each : mine)}</p>
+          </div>
+          <Button onClick={send} disabled={!!err}>Send {people.length} payment request{people.length === 1 ? '' : 's'}</Button>
+        </>
+      }
+    >
+      <div className="grid grid--main">
+        <div className="stack">
+          <Card>
+            <p className="caption muted">From your {t.kind.toLowerCase()} · {fmtDate(t.date)}</p>
+            <p className="display-sm">{rp(total)}</p>
+            <p className="caption">{note || 'Shared payment'} · paid to {meta?.to ?? t.title}</p>
+          </Card>
+
+          <Card title="Split with" action={<span className="caption muted">{people.length} selected</span>}>
+            <div className="recipients">
+              {FRIENDS.map((f) => (
+                <button key={f.initials} type="button" className="recipient" aria-pressed={picked.includes(f.initials)} onClick={() => togglePick(f.initials)}>
+                  <Avatar initials={f.initials} active={picked.includes(f.initials)} />
+                  {f.first}
+                </button>
+              ))}
+            </div>
+            <div className="chips" role="group" aria-label="How to split">
+              <button type="button" className={'chip' + (mode === 'equal' ? ' chip--active' : '')} aria-pressed={mode === 'equal'} onClick={() => setMode('equal')}>Split equally</button>
+              <button type="button" className={'chip' + (mode === 'custom' ? ' chip--active' : '')} aria-pressed={mode === 'custom'} onClick={() => setMode('custom')}>Custom amount</button>
+            </div>
+          </Card>
+        </div>
+
+        <div className="stack">
+          <Card title="Who pays what">
+            <ul className="list-plain">
+              <li className="txn">
+                <Avatar initials="YO" />
+                <span className="grow">
+                  <span className="strong block">You</span>
+                  <span className="caption pos">Your share · already paid</span>
+                </span>
+                <span className="strong nowrap">{rp(Math.max(0, mine))}</span>
+              </li>
+              {people.map((f) => (
+                <li key={f.initials} className="txn">
+                  <Avatar initials={f.initials} />
+                  <span className="grow min0">
+                    <span className="strong block">{f.name}</span>
+                    <span className="caption muted">Request will be sent</span>
+                  </span>
+                  {mode === 'equal' ? (
+                    <span className="strong nowrap">{rp(each)}</span>
+                  ) : (
+                    <span className="split-input">
+                      <label className="sr-only" htmlFor={'s-' + f.initials}>Share for {f.name}</label>
+                      <AmountInput id={'s-' + f.initials} value={share(f)} onChange={(v) => setCustom({ ...custom, [f.initials]: v })} />
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {err && <p className="field-error" role="alert">{err}</p>}
+          </Card>
+          <Card>
+            <label className="label" htmlFor="snote">Note for friends</label>
+            <input id="snote" className="input" value={note} maxLength={80} onChange={(e) => setNote(e.target.value)} />
+          </Card>
+        </div>
+      </div>
+    </Page>
+  )
+}

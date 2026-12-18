@@ -7,7 +7,7 @@ export const FEE = 2500
 export const PROTECTED_FLOOR = 4000000
 export const BILLS_7_DAYS = 2650000
 
-const seed = () => ({
+export const seed = () => ({
   auth: false,
   remember: true,
   user: { name: 'Cihuyyy', initials: 'CH', account: '4821', phone: '0812 3456 7890' },
@@ -107,7 +107,8 @@ export function StoreProvider({ children }) {
     return txn
   }
 
-  const reset = () => setState({ ...seed(), auth: true })
+  // Keeps a registered account; only the demo money, pockets and settings go back to the start.
+  const reset = () => setState((s) => ({ ...seed(), auth: true, user: s.user }))
 
   return <Ctx.Provider value={{ state, set, pay, reset }}>{children}</Ctx.Provider>
 }
@@ -116,6 +117,21 @@ export const useStore = () => useContext(Ctx)
 
 // Local wall-clock time ("YYYY-MM-DDTHH:mm"); toISOString alone would be UTC and show the wrong WIB time.
 export const nowIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+
+// shortcut: hashed in the browser and kept in localStorage, so this is demo auth only; verify on a server once a backend exists.
+export const hashSecret = async (value) => {
+  if (!crypto.subtle) return 'plain:' + value // WebCrypto only exists on https or localhost
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('valobank:' + value))
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+// NIK digits 7-12 are the birth date as DDMMYY; women add 40 to the day.
+export function nikMatchesDob(nik, dob) {
+  if (!/^\d{16}$/.test(nik) || !dob) return false
+  const [y, m, d] = dob.split('-')
+  const day = +nik.slice(6, 8)
+  return (day === +d || day - 40 === +d) && nik.slice(8, 10) === m && nik.slice(10, 12) === y.slice(2)
+}
 
 export const newRef = (prefix = 'VB') =>
   `${prefix}-${String(Date.now()).slice(-4)}-${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`
@@ -149,4 +165,5 @@ if (import.meta.env.DEV) {
   console.assert(saferAmount(24850000) === 18150000, 'saferAmount matches the Figma example')
   console.assert(+nowIso().slice(11, 13) === new Date().getHours(), 'nowIso uses local time')
   console.assert(rp(-502500) === '-Rp 502.500' && rp(25000, true) === '+Rp 25.000', 'rp formatting')
+  console.assert(nikMatchesDob('3171011505990001', '1999-05-15') && nikMatchesDob('3171015505990001', '1999-05-15') && !nikMatchesDob('3171011605990001', '1999-05-15'), 'NIK birth date check')
 }

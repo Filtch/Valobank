@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Icon } from './icons'
 import Layout from './Layout'
 import { StoreProvider, useStore } from './store'
-import { ToastProvider } from './ui'
+import { ToastProvider, useNarrow } from './ui'
 import Login from './pages/Login'
-import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
 import { Transfer, Receipt, Impact, Review, Hold, Canceled } from './pages/Transfer'
 import History from './pages/History'
@@ -24,10 +23,12 @@ import Services from './pages/Services'
 import Pockets from './pages/Pockets'
 import SplitBill from './pages/SplitBill'
 import Welcome from './pages/Welcome'
+import Splash from './pages/Splash'
+import Register from './pages/Register'
 
 function Guard() {
   const { state } = useStore()
-  if (!state.auth) return <Navigate to={matchMedia('(max-width: 720px)').matches ? '/welcome' : '/login'} replace />
+  if (!state.auth) return <Navigate to={matchMedia('(max-width: 720px)').matches ? '/start' : '/login'} replace />
   if (state.locked) return <Locked />
   return <Layout />
 }
@@ -42,20 +43,9 @@ const IN_FRAME = new URLSearchParams(location.search).has('frame')
 const VIEW_KEY = 'valobank-view'
 if (IN_FRAME) document.documentElement.classList.add('in-frame')
 
-function useWide() {
-  const q = '(min-width: 721px)'
-  const [wide, setWide] = useState(() => matchMedia(q).matches)
-  useEffect(() => {
-    const m = matchMedia(q)
-    const on = () => setWide(m.matches)
-    m.addEventListener('change', on)
-    return () => m.removeEventListener('change', on)
-  }, [])
-  return wide
-}
 
 function DeviceView({ children }) {
-  const wide = useWide()
+  const wide = !useNarrow()
   const frame = useRef(null)
   const [view, setView] = useState(() => localStorage.getItem(VIEW_KEY) ?? 'desktop')
   if (IN_FRAME) return children
@@ -94,8 +84,9 @@ export default function App() {
         <HashRouter>
           <Routes>
             <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
             <Route path="/welcome" element={<Welcome />} />
+            <Route path="/start" element={<Splash />} />
+            <Route path="/register" element={<Register />} />
             <Route element={<Guard />}>
               <Route index element={<Home />} />
               <Route path="transfer" element={<Transfer />} />
@@ -112,6 +103,7 @@ export default function App() {
               <Route path="settings" element={<Settings />} />
               <Route path="settings/unlocked" element={<Unlocked />} />
               <Route path="arisan" element={<Arisan />} />
+              <Route path="arisan/:view" element={<Arisan />} />
               <Route path="payday" element={<Payday />} />
               <Route path="card" element={<VirtualCard />} />
               <Route path="thr" element={<Thr />} />

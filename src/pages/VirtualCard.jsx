@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Page } from '../Layout'
 import { Icon } from '../icons'
 import { rp, useStore } from '../store'
-import { Card, Chips, Toggle, useToast } from '../ui'
+import { Card, Chips, Toggle, useNarrow, useToast } from '../ui'
 
 export default function VirtualCard() {
   const { state, set } = useStore()
@@ -11,6 +11,56 @@ export default function VirtualCard() {
   const [reveal, setReveal] = useState(false)
   const c = state.card
   const upd = (patch) => set((s) => ({ card: { ...s.card, ...patch } }))
+  const narrow = useNarrow()
+  const freeze = (v) => (upd({ frozen: v }), toast(v ? 'Card frozen' : 'Card unfrozen'))
+  const single = (v) => (upd({ singleUse: v }), toast(v ? 'Single-use on' : 'Card is now multi-use'))
+  const limit = (v) => (upd({ limit: v }), toast(`Limit updated to ${rp(v)}`))
+
+  if (narrow)
+    return (
+      <Page title="Virtual Card">
+        <div className="stack">
+          <Card>
+            <div>
+              <h2 className="h3">Virtual card</h2>
+              <p className="muted">Online payments with a separate card number.</p>
+            </div>
+            <button
+              type="button"
+              className={'vcard vcard--m' + (c.frozen ? ' vcard--frozen' : '')}
+              aria-pressed={reveal}
+              aria-label={reveal ? 'Hide card details' : 'Show card details'}
+              onClick={() => setReveal(!reveal)}
+            >
+              <span className="row row--sm strong"><Icon name="shield-check" size={18} /> VAloBank Virtual</span>
+              <span className="vcard__num">
+                {reveal ? c.number : <>•••• •••• •••• <span className="vcard__last">{c.number.slice(-4)}</span></>}
+              </span>
+              <span className="caption">{state.user.name.toUpperCase()}</span>
+              <span className="caption">{reveal ? `EXP ${c.exp} · CVV shown in the live app` : 'Tap to see card details'}</span>
+            </button>
+            <span className={'badge ' + (c.frozen ? 'badge--neutral' : 'badge--success')}>{c.frozen ? 'Frozen' : 'Ready'}</span>
+            <div>
+              <Toggle label="Freeze" description="Pause online card payments." checked={c.frozen} onChange={freeze} />
+              <Toggle label="Single-use" description="Rotate card number after the next payment." checked={c.singleUse} onChange={single} />
+            </div>
+          </Card>
+          <Card title="Spending limit">
+            <div className="pills">
+              <Chips label="Spending limit" options={[1000000, 3000000]} value={c.limit} format={rp} onChange={limit} />
+            </div>
+            <div className="txn">
+              <span className="txn__icon"><Icon name="arrow-up-right" size={18} /></span>
+              <span className="grow">
+                <span className="strong block">Digital Marketplace</span>
+                <span className="caption muted">14 Dec · Online purchase</span>
+              </span>
+              <span className="strong">{rp(-149000)}</span>
+            </div>
+          </Card>
+        </div>
+      </Page>
+    )
 
   return (
     <Page title="Virtual Card" subtitle="Online payments with a separate card number.">

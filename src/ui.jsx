@@ -1,7 +1,20 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from './icons'
-import { DEMO_PIN, useStore } from './store'
+import { DEMO_PIN, hashSecret, useStore } from './store'
+
+// Same 720px breakpoint as the CSS, so a page can render its Figma "Mobile – 390" variant.
+export function useNarrow() {
+  const q = '(max-width: 720px)'
+  const [narrow, setNarrow] = useState(() => matchMedia(q).matches)
+  useEffect(() => {
+    const m = matchMedia(q)
+    const on = () => setNarrow(m.matches)
+    m.addEventListener('change', on)
+    return () => m.removeEventListener('change', on)
+  }, [])
+  return narrow
+}
 
 export function Button({ to, variant = 'primary', icon, children, className = '', ...rest }) {
   const cls = `btn btn--${variant} ${className}`
@@ -73,7 +86,7 @@ export function Modal({ title, onClose, children, size = 'md', dismissable = tru
   )
 }
 
-export function PinInput({ value, onChange, invalid, id = 'pin' }) {
+export function PinInput({ value, onChange, invalid, id = 'pin', reveal = false, label }) {
   const ref = useRef(null)
   useEffect(() => {
     ref.current?.focus()
@@ -89,11 +102,12 @@ export function PinInput({ value, onChange, invalid, id = 'pin' }) {
         maxLength={6}
         value={value}
         aria-invalid={invalid || undefined}
+        aria-label={label}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
       />
       {Array.from({ length: 6 }, (_, i) => (
         <span key={i} className={'pin__box' + (i === value.length ? ' pin__box--active' : '')} aria-hidden="true">
-          {value[i] ? '•' : ''}
+          {value[i] ? (reveal ? value[i] : '•') : ''}
         </span>
       ))}
     </label>
@@ -107,11 +121,12 @@ export function PinModal({ title, children, confirmLabel = 'Confirm', onClose, o
   const [error, setError] = useState('')
   const paused = state.pinPausedUntil > Date.now()
 
-  const submit = (e) => {
+  const own = state.user.pinHash // set when the user registered and chose a PIN
+  const submit = async (e) => {
     e.preventDefault()
     if (paused) return
     if (pin.length < 6) return setError('Enter all 6 digits of your PIN.')
-    if (pin !== DEMO_PIN) {
+    if (own ? (await hashSecret(pin)) !== own : pin !== DEMO_PIN) {
       const fails = state.pinFails + 1
       setPin('')
       if (fails >= 3) {
@@ -145,7 +160,7 @@ export function PinModal({ title, children, confirmLabel = 'Confirm', onClose, o
               <p className="caption muted">After 3 wrong attempts, transfers pause for 1 hour to protect your account.</p>
             </div>
           ) : (
-            <p className="caption muted">Demo PIN: 123456</p>
+            <p className="caption muted">{own ? 'Use the PIN you created when you signed up.' : 'Demo PIN: 123456'}</p>
           )}
         </div>
         {note && <p className="note">{note}</p>}

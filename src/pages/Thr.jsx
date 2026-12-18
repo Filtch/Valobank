@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Page } from '../Layout'
 import { Icon } from '../icons'
 import { rp, useStore } from '../store'
-import { AmountInput, Button, Card, Chips, PinModal, useToast } from '../ui'
+import { AmountInput, Button, Card, Chips, PinModal, useNarrow, useToast } from '../ui'
 
 const THR = 5000000
 const plan = (adjusted) => [
@@ -27,6 +27,34 @@ export function Thr() {
   const { state, set } = useStore()
   const nav = useNavigate()
   const items = plan(state.thrAdjusted)
+  const narrow = useNarrow()
+  if (narrow)
+    return (
+      <Page title="THR Planner">
+        <Card>
+          <span className="badge badge--success">THR received</span>
+          <p className="display-sm success__big">{rp(THR)}</p>
+          <p className="muted">Plan every rupiah across four categories.</p>
+          <ul className="list-plain thr-bars">
+            {items.map((i) => (
+              <li key={i.key}>
+                <span className="row row--between">
+                  <span className="strong">{i.key === 'GIFT' ? 'Angpao' : i.key}</span>
+                  <span className="strong">{rp(i.amount)}</span>
+                </span>
+                <span className={'progress' + (i.key === 'Savings' ? ' progress--teal' : '')} aria-hidden="true">
+                  <span style={{ width: (i.amount / THR) * 100 + '%' }} />
+                </span>
+              </li>
+            ))}
+          </ul>
+          <Button variant="secondary" onClick={() => set({ thrAdjusted: !state.thrAdjusted })}>
+            {state.thrAdjusted ? 'Restore original plan' : `Move ${rp(200000)} to Mudik`}
+          </Button>
+          <Button to="/thr/gift">Send digital angpao</Button>
+        </Card>
+      </Page>
+    )
   return (
     <Page title="THR Planner" subtitle="Plan every rupiah across four categories.">
       <div className="grid grid--main">
@@ -84,6 +112,7 @@ export function Gift() {
   const [design, setDesign] = useState(DESIGNS[0])
   const [msg, setMsg] = useState(MSG)
   const [view, setView] = useState('edit') // edit | sealed | opened | pin
+  const narrow = useNarrow()
   const err = amount < 10000 ? 'Minimum GIFT is Rp 10.000.' : amount > state.balance ? 'Not enough balance.' : ''
 
   const send = () => {
@@ -91,6 +120,68 @@ export function Gift() {
     toast(`GIFT of ${rp(amount)} sent to Naya Pratama`)
     nav('/thr')
   }
+
+  const pin = view === 'pin' && (
+    <PinModal title="Send GIFT" confirmLabel="Send GIFT" onClose={() => setView('opened')} onSuccess={send}>
+      <p className="muted">{rp(amount)} to Naya Pratama with the {design} card.</p>
+    </PinModal>
+  )
+
+  if (narrow)
+    return (
+      <Page title={view === 'edit' ? 'Digital Angpao' : 'Recipient View'}>
+        {view === 'edit' ? (
+          <Card>
+            <div>
+              <h2 className="h3">Send an angpao</h2>
+              <p className="muted">Choose a greeting card and preview the recipient view.</p>
+            </div>
+            <div className="field">
+              <span className="label">Recipient</span>
+              <div className="input input--readonly input--affix input--verified">
+                <span>Naya Pratama</span>
+                <span className="badge badge--success"><Icon name="check" size={14} />Verified</span>
+              </div>
+            </div>
+            <div className="field">
+              <label className="label" htmlFor="gamount">Amount</label>
+              <AmountInput id="gamount" value={amount} onChange={setAmount} invalid={!!err} />
+              {err && <p className="field-error" role="alert">{err}</p>}
+            </div>
+            <div className="pills">
+              <Chips label="Greeting card" options={DESIGNS} value={design} onChange={setDesign} />
+            </div>
+            <p className="banner banner--success caption">
+              <Icon name="check" size={18} />
+              <span><span className="strong block">{design}</span>{msg}</span>
+            </p>
+            <Button onClick={() => setView('sealed')} disabled={!!err}>Preview recipient view</Button>
+          </Card>
+        ) : view === 'sealed' ? (
+          <div className="stack">
+            <section className="card card--navy angpao">
+              <Icon name="receipt" size={30} />
+              <p className="h2">An angpao for you</p>
+              <p className="h3">{design} · From {state.user.name}</p>
+              <p className="caption">{msg}</p>
+            </section>
+            <Button onClick={() => setView('opened')}>Open angpao</Button>
+          </div>
+        ) : (
+          <div className="stack">
+            <section className="card angpao angpao--open">
+              <Icon name="check" size={28} />
+              <p className="h2">You received an angpao</p>
+              <p className="h3">{rp(amount)}</p>
+              <p className="caption">{msg}</p>
+            </section>
+            <Button to="/thr">Back to THR Planner</Button>
+            <Button variant="secondary" onClick={() => setView('pin')}>Send {rp(amount)} to Naya</Button>
+          </div>
+        )}
+        {pin}
+      </Page>
+    )
 
   return (
     <Page title="Digital GIFT" subtitle={view === 'edit' ? 'Choose a greeting card and preview the recipient view.' : 'Recipient view'}>
@@ -157,11 +248,7 @@ export function Gift() {
         )}
         <HolidayAside />
       </div>
-      {view === 'pin' && (
-        <PinModal title="Send GIFT" confirmLabel="Send GIFT" onClose={() => setView('opened')} onSuccess={send}>
-          <p className="muted">{rp(amount)} to Naya Pratama with the {design} card.</p>
-        </PinModal>
-      )}
+      {pin}
     </Page>
   )
 }

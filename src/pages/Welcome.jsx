@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { Icon, Logo } from '../icons'
 import { useStore } from '../store'
 import { Button, Modal, useToast } from '../ui'
 
+// `to` is where the user lands after logging in; SOS Lock has none because it works logged out.
 const FEATURES = [
-  { icon: 'smartphone', label: 'E-Wallet' },
-  { icon: 'qr-code', label: 'QRIS' },
-  { icon: 'receipt', label: 'Split Bill' },
+  { icon: 'smartphone', label: 'E-Wallet', to: '/topup', text: 'Top up GoPay, OVO and DANA straight from your main account.' },
+  { icon: 'qr-code', label: 'QRIS', to: '/qr', text: 'Scan any QRIS code to pay a merchant, from your account or a pocket.' },
+  { icon: 'receipt', label: 'Split Bill', to: '/history', text: 'Open a payment in your history and send payment requests to friends.' },
   { icon: 'shield-check', label: 'SOS Lock' },
 ]
 
@@ -17,6 +18,7 @@ export default function Welcome() {
   const nav = useNavigate()
   const toast = useToast()
   const [help, setHelp] = useState(false)
+  const [feature, setFeature] = useState(null)
 
   useEffect(() => {
     document.title = 'Welcome · VAloBank'
@@ -47,22 +49,29 @@ export default function Welcome() {
         <ul className="welcome__features card" aria-label="What you can do">
           {FEATURES.map((f) => (
             <li key={f.label}>
-              <span className="quick__icon"><Icon name={f.icon} /></span>
-              {f.label}
+              <button type="button" className="welcome__feature" onClick={() => (f.to ? setFeature(f) : setHelp(true))}>
+                <span className="quick__icon"><Icon name={f.icon} /></span>
+                {f.label}
+              </button>
             </li>
           ))}
         </ul>
         {state.locked && <p className="banner banner--warning caption" role="status"><Icon name="lock" size={16} /> Account locked. Log in and unlock it with your PIN.</p>}
         <Button className="btn--block btn--lg" to="/login">Log in</Button>
-        <p className="caption muted center">
-          New to VAloBank?{' '}
-          <Link to="/register" className="link">
-            Create account
-          </Link>
-        </p>
+        <Button variant="secondary" className="btn--block btn--lg" to="/register">Create account</Button>
         <p className="caption muted center">Version 1.0.0</p>
       </main>
 
+      {feature && (
+        <Modal title={feature.label} onClose={() => setFeature(null)} size="sm">
+          <div className="row row--sm">
+            <span className="tile-icon"><Icon name={feature.icon} /></span>
+            <p className="muted">{feature.text}</p>
+          </div>
+          <Button className="btn--block" onClick={() => nav('/login', { state: { next: feature.to } })}>Log in to continue</Button>
+          <Button variant="secondary" className="btn--block" onClick={() => setFeature(null)}>Not now</Button>
+        </Modal>
+      )}
       {help && (
         <Modal title="How can we help?" onClose={() => setHelp(false)} size="sm">
           <p className="muted">Both options work before you log in.</p>

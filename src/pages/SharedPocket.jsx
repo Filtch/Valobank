@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Page } from '../Layout'
 import { Icon } from '../icons'
 import { rp, useStore } from '../store'
-import { Avatar, Button, Card, KV, Modal, StatusHero } from '../ui'
+import { Avatar, Button, Card, KV, Modal, StatusHero, useNarrow } from '../ui'
 
 export default function SharedPocket() {
   const { state, set } = useStore()
@@ -10,6 +10,7 @@ export default function SharedPocket() {
   const fam = state.pockets.family
   const total = fam.members.reduce((a, m) => a + m.amount, 0)
   const req = fam.request
+  const narrow = useNarrow()
 
   const decide = (status) => {
     set((s) => {
@@ -23,6 +24,36 @@ export default function SharedPocket() {
 
   return (
     <Page title="Shared Pocket" subtitle="Save together and approve withdrawals.">
+      {narrow ? (
+        <div className="stack">
+          <Card>
+            <div>
+              <h2 className="h3">Family Pocket</h2>
+              <p className="muted">Shared with Dina and Naya</p>
+            </div>
+            <div className="row avatars-stack avatars-stack--light" aria-hidden="true">
+              {fam.members.map((m) => <Avatar key={m.initials} initials={m.initials === 'RA' ? 'CH' : m.initials} size="sm" />)}
+            </div>
+            <p className="display-sm success__big">{rp(total)}</p>
+          </Card>
+          <Card title="Member contributions">
+            <div>
+              {fam.members.map((m) => (
+                <p key={m.name} className="row row--between kv-line"><span className="strong">{m.name}</span><span className="strong">{rp(m.amount)}</span></p>
+              ))}
+            </div>
+          </Card>
+          <p className="banner banner--rose caption">
+            <Icon name="info" size={18} />
+            <span><span className="strong block">Partner approval required</span>Withdrawals over {rp(1000000)} need partner approval.</span>
+          </p>
+          {req.status === 'pending' ? (
+            <Button onClick={() => setModal('review')}>Review withdrawal request</Button>
+          ) : (
+            <p className="caption muted center">No pending requests. Last request from {req.by} was {req.status}.</p>
+          )}
+        </div>
+      ) : (
       <div className="grid grid--main">
         <div className="stack">
           <section className="card card--navy stack stack--sm">
@@ -73,15 +104,31 @@ export default function SharedPocket() {
           </Card>
         </div>
       </div>
+      )}
 
       {modal === 'review' && (
         <Modal title="Approve withdrawal?" onClose={() => setModal(null)}>
-          <p>{req.by} requested {rp(req.amount)} from Family Pocket.</p>
-          <div className="card card--rose">
-            <p className="strong">Approval required</p>
-            <p className="caption">Withdrawals over {rp(1000000)} need partner approval.</p>
-          </div>
-          <KV rows={[['Requested by', req.by], ['From', 'Family Pocket'], ['Amount', rp(req.amount), 'strong']]} />
+          <p className={narrow ? 'muted' : ''}>{req.by} requested {rp(req.amount)} from Family Pocket.</p>
+          {narrow ? (
+            <>
+              <p className="banner banner--rose caption">
+                <Icon name="info" size={18} />
+                <span><span className="strong block">Approval required</span>Withdrawals over {rp(1000000)} need partner approval.</span>
+              </p>
+              <div className="row row--between">
+                <span><span className="strong block">Requested by</span><span className="caption muted">Family Pocket</span></span>
+                <span className="strong">{req.by}</span>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="card card--rose">
+                <p className="strong">Approval required</p>
+                <p className="caption">Withdrawals over {rp(1000000)} need partner approval.</p>
+              </div>
+              <KV rows={[['Requested by', req.by], ['From', 'Family Pocket'], ['Amount', rp(req.amount), 'strong']]} />
+            </>
+          )}
           <div className="row row--end">
             <Button variant="secondary" onClick={() => decide('declined')}>Decline</Button>
             <Button onClick={() => decide('approved')}>Approve</Button>
@@ -90,9 +137,16 @@ export default function SharedPocket() {
       )}
       {modal === 'approved' && (
         <Modal title="Withdrawal approved" onClose={() => setModal(null)} size="sm">
-          <StatusHero eyebrow="Approved" title={rp(req.amount)}>
-            <p className="muted">{req.by} can withdraw {rp(req.amount)} from Family Pocket.</p>
-          </StatusHero>
+          {narrow ? (
+            <div className="result-box">
+              <span className="row row--sm strong"><Icon name="check" size={18} /> Approved</span>
+              <span className="caption">{req.by} can withdraw {rp(req.amount)} from Family Pocket.</span>
+            </div>
+          ) : (
+            <StatusHero eyebrow="Approved" title={rp(req.amount)}>
+              <p className="muted">{req.by} can withdraw {rp(req.amount)} from Family Pocket.</p>
+            </StatusHero>
+          )}
           <Button className="btn--block" onClick={() => setModal(null)}>Done</Button>
         </Modal>
       )}

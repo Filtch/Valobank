@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Page } from '../Layout'
 import { Icon } from '../icons'
 import { BILLS_7_DAYS, FEE, PROTECTED_FLOOR, fmtDate, fmtTime, newRef, nowIso, rp, saferAmount, useStore } from '../store'
-import { AmountInput, Avatar, Button, Card, Chips, KV, PinModal, StatusHero, download, useToast } from '../ui'
+import { AmountInput, Avatar, Button, Card, Chips, KV, PinModal, StatusHero, download, useNarrow, useToast } from '../ui'
 import { HistoryCard } from './History'
 import ShareReceipt from './ShareReceipt'
 
@@ -17,9 +17,12 @@ const RECIPIENTS = [
   { initials: 'RM', name: 'Rudi', first: 'Rudi', bank: BANKS[0], acct: '5021 3398 1044' },
   { initials: 'BR', name: 'Brilliansya Rama Joseph', first: 'Brill', bank: BANKS[0], acct: '0882 1934 5521' },
 ]
+// Mobile Figma "3 Transfer" saves four people, with Brill first on account 8830 4412 7765.
+const BRILL_M = { ...RECIPIENTS[5], acct: '8830 4412 7765' }
+const M_RECIPIENTS = [BRILL_M, RECIPIENTS[1], RECIPIENTS[2], RECIPIENTS[3]]
 // "Send again" picks from the mobile Figma (3 Transfer).
 const SEND_AGAIN = [
-  { r: RECIPIENTS[5], amount: 500000, text: `${rp(500000)} · last sent 3 days ago` },
+  { r: BRILL_M, amount: 500000, text: `${rp(500000)} · last sent 3 days ago` },
   { r: RECIPIENTS[0], amount: 1250000, text: `Rent ${rp(1250000)} · every 21st`, due: 'Due in 2 days' },
 ]
 const AMOUNTS = [50000, 100000, 250000, 500000, 1000000]
@@ -46,14 +49,15 @@ export function StaySafe({ children }) {
 }
 
 export function Processing({ title, lines }) {
+  const narrow = useNarrow()
   return (
     <div className="overlay" role="alert" aria-busy="true">
       <div className="overlay__card">
         <span className="spinner" aria-hidden="true" />
         <p className="h3">{title}</p>
-        <p className="caption muted">Keep this window open</p>
+        <p className="caption muted">{narrow ? 'Keep this screen open' : 'Keep this window open'}</p>
         {lines && <KV rows={lines} />}
-        <p className="caption muted">Processing. This usually takes a few seconds.</p>
+        <p className="caption muted">{narrow ? 'Processing transfer. This usually takes a few seconds.' : 'Processing. This usually takes a few seconds.'}</p>
       </div>
     </div>
   )
@@ -62,9 +66,11 @@ export function Processing({ title, lines }) {
 export function Transfer() {
   const { state, set, pay } = useStore()
   const nav = useNavigate()
-  const [rec, setRec] = useState(RECIPIENTS[0])
-  const [bank, setBank] = useState(RECIPIENTS[0].bank)
-  const [acct, setAcct] = useState(RECIPIENTS[0].acct)
+  const narrow = useNarrow()
+  const saved = narrow ? M_RECIPIENTS : RECIPIENTS
+  const [rec, setRec] = useState(saved[0])
+  const [bank, setBank] = useState(saved[0].bank)
+  const [acct, setAcct] = useState(saved[0].acct)
   const [verify, setVerify] = useState('ok') // idle | checking | ok
   const [amount, setAmount] = useState(500000)
   const [step, setStep] = useState('form') // form | pin | processing
@@ -145,7 +151,7 @@ export function Transfer() {
               <Icon name="landmark" />
               <div>
                 <p className="strong">From · Main Account •••• {state.user.account}</p>
-                <p className="caption muted">Available balance {rp(state.balance)}</p>
+                <p className="caption muted">{narrow ? 'Available' : 'Available balance'} {rp(state.balance)}</p>
               </div>
             </div>
 
@@ -174,7 +180,7 @@ export function Transfer() {
                   <span className="avatar avatar--md avatar--dashed" aria-hidden="true"><Icon name="plus" /></span>
                   New
                 </button>
-                {RECIPIENTS.map((r) => (
+                {saved.map((r) => (
                   <button key={r.initials} type="button" className="recipient" aria-pressed={rec === r} onClick={() => pick(r)}>
                     <Avatar initials={r.initials} active={rec === r} />
                     {r.first}
@@ -217,7 +223,7 @@ export function Transfer() {
         </Card>
 
         <div className="stack">
-          <Limits />
+          {!narrow && <Limits />}
           {belowFloor && (
             <section className="card card--alert">
               <p className="row row--sm strong"><Icon name="alert" size={18} /> Check this transfer</p>
@@ -227,14 +233,14 @@ export function Transfer() {
               </Button>
             </section>
           )}
-          <StaySafe>Always double-check the recipient name before confirming. VAloBank will never ask for your PIN by phone or chat.</StaySafe>
+          {!narrow && <StaySafe>Always double-check the recipient name before confirming. VAloBank will never ask for your PIN by phone or chat.</StaySafe>}
         </div>
       </div>
 
       {step === 'pin' && (
         <PinModal title="Confirm transfer" confirmLabel="Confirm transfer" onClose={() => setStep('form')} onSuccess={send}
-          note="Transfers can't be reversed. Check the recipient before you confirm.">
-          <p className="caption muted">Step 2 of 2 · Review and enter your PIN</p>
+          note={narrow ? 'Transfers can’t be reversed. Check the recipient first.' : "Transfers can't be reversed. Check the recipient before you confirm."}>
+          <p className="caption muted">{narrow ? 'Review and enter your PIN' : 'Step 2 of 2 · Review and enter your PIN'}</p>
           <div className="row row--sm">
             <Avatar initials={rec?.initials ?? 'NA'} />
             <div>
@@ -243,6 +249,16 @@ export function Transfer() {
             </div>
           </div>
           <KV rows={summary.slice(1)} />
+          {narrow && rec && (
+            <div className="shield-check">
+              <p className="row row--between"><span className="row row--sm strong pos"><Icon name="shield-check" size={16} /> VAloShield check passed</span><span className="caption muted">Just now</span></p>
+              <ul className="list-plain caption">
+                <li><Icon name="check" size={14} /> Name matches {short(bank)} account holder</li>
+                <li><Icon name="check" size={14} /> No fraud reports on this account</li>
+                <li className="text-warning"><Icon name="info" size={14} /> First transfer to this account. Make sure you know them</li>
+              </ul>
+            </div>
+          )}
         </PinModal>
       )}
       {step === 'processing' && <Processing title="Sending your transfer" lines={summary} />}
@@ -258,6 +274,7 @@ export function Receipt() {
   const meta = state.lastTransfer?.id === id ? state.lastTransfer : null
 
   const [sharing, setSharing] = useState(false)
+  const narrow = useNarrow()
   if (!t)
     return (
       <Page title="Receipt">
@@ -273,13 +290,14 @@ export function Receipt() {
 
   const inbound = t.amount > 0
   const mine = t.from ? state.pockets[t.from]?.name ?? 'Pocket' : `Main Account •••• ${state.user.account}`
-  const heading = inbound ? 'Money received' : t.kind === 'Transfer' ? 'Transfer successful' : `${t.kind} successful`
+  const topUp = t.kind === 'Top Up'
+  const heading = inbound ? 'Money received' : t.kind === 'Transfer' ? 'Transfer successful' : topUp ? 'Top up successful' : `${t.kind} successful`
   const rows = [
     ['Reference ID', t.id],
-    ['Type', t.kind],
+    !(narrow && meta) && ['Type', t.kind],
     ['To', inbound ? mine : meta?.to ?? t.title],
-    meta && ['Bank', `${meta.bank} · ${meta.acct}`],
-    ['From', inbound ? t.title : mine],
+    meta && [topUp ? 'E-wallet' : 'Bank', `${meta.bank} · ${meta.acct}`],
+    !(narrow && meta) && ['From', inbound ? t.title : mine],
     meta && ['Admin fee', rp(meta.fee)],
     ['Total', rp(Math.abs(t.amount)), 'strong'],
   ]
@@ -289,7 +307,7 @@ export function Receipt() {
   }
 
   return (
-    <Page title="Receipt & History" subtitle={`${t.kind} · ${fmtDate(t.date)}`}>
+    <Page title={narrow ? 'Receipt' : 'Receipt & History'} subtitle={`${t.kind} · ${fmtDate(t.date)}`}>
       <div className="grid grid--receipt">
         <Card className="receipt">
           <StatusHero title={heading} amount={rp(meta ? meta.amount : Math.abs(t.amount))}>
@@ -299,7 +317,7 @@ export function Receipt() {
           <div className="row row--wrap">
             <Button icon="download" onClick={save}>Download Receipt</Button>
             {!inbound && <Button variant="secondary" icon="share" onClick={() => setSharing(true)}>Share</Button>}
-            {!inbound && <Button variant="secondary" icon="split" to={'/split/' + t.id}>Split bill</Button>}
+            {!inbound && !topUp && <Button variant="secondary" icon="split" to={'/split/' + t.id}>Split bill</Button>}
             <Button variant="ghost" to="/" className="only-wide">Back to Home</Button>
           </div>
           {sharing && <ShareReceipt t={t} meta={meta} onClose={() => setSharing(false)} />}

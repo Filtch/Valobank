@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Icon, Logo } from '../icons'
-import { SESSION_KEY, useStore } from '../store'
+import { SESSION_KEY, hashSecret, useStore } from '../store'
 import { Button, Modal } from '../ui'
 
 export default function Login() {
@@ -26,18 +26,24 @@ export default function Login() {
     const t = setTimeout(() => {
       sessionStorage.setItem(SESSION_KEY, '1')
       set({ auth: true, remember })
-      nav('/', { replace: true })
+      nav(navState?.next ?? '/', { replace: true })
     }, 1400)
     return () => clearTimeout(t)
   }, [signing]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (state.auth && !signing) return <Navigate to="/" replace />
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
     const err = {}
     if (!userId.trim()) err.userId = 'Enter your User ID.'
     if (password.length < 6) err.password = 'Password must be at least 6 characters.'
+    // The seeded demo account has no password; a registered one must match what was set at sign-up.
+    const { pwHash, name } = state.user
+    if (!Object.keys(err).length && pwHash) {
+      const ok = userId.trim().toLowerCase() === name.toLowerCase() && (await hashSecret(password)) === pwHash
+      if (!ok) err.password = 'User ID or password is incorrect.'
+    }
     setErrors(err)
     if (!Object.keys(err).length) setSigning(true)
   }
@@ -146,10 +152,7 @@ export default function Login() {
           </p>
         </form>
         <p className="caption muted center">
-          New to VAloBank?{' '}
-          <Link to="/register" className="link">
-            Create account
-          </Link>
+          New to VAloBank? <Link to="/register" className="link">Create account</Link>
         </p>
         <p className="caption muted center">Need help? Contact support 24/7</p>
       </main>

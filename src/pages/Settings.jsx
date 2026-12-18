@@ -35,7 +35,7 @@ function SosConfirm({ onClose }) {
           style={{ '--p': v + '%' }}
         />
       </div>
-      <p className="caption muted center">Drag the handle to the end, or focus it and press Enter.</p>
+      <p className="caption muted center only-wide">Drag the handle to the end, or focus it and press Enter.</p>
       <Button variant="secondary" className="btn--block" onClick={onClose}>Cancel</Button>
     </Modal>
   )
@@ -56,10 +56,12 @@ export function Settings() {
         <div className="stack">
           <Card title="Security & privacy">
             <div className="sos">
-              <span className="tile-icon tile-icon--danger"><Icon name="lock" /></span>
-              <div className="grow">
-                <p className="strong">SOS Lock</p>
-                <p className="caption muted">Freeze your cards, block transfers and sign out all devices.</p>
+              <div className="sos__info">
+                <span className="tile-icon tile-icon--danger"><Icon name="lock" /></span>
+                <div className="grow">
+                  <p className="strong">SOS Lock</p>
+                  <p className="caption muted">Freeze your cards, block transfers and sign out all devices.</p>
+                </div>
               </div>
               <Button variant="danger" onClick={() => setSos(true)}>Open SOS Lock</Button>
             </div>
@@ -69,7 +71,7 @@ export function Settings() {
           <Card title="Accessibility & bills">
             <Toggle icon="zap" label="Simple Mode" description="Larger text and four main actions." checked={s.simple}
               onChange={(v) => (toggle('simple')(v), v && nav('/'))} />
-            <Link to="/bills" className="list-link list-link--flat">
+            <Link to="/bills" className="list-link list-link--flat settings-subs">
               <span className="tile-icon"><Icon name="receipt" /></span>
               <span className="grow">
                 <span className="strong block">Subscriptions</span>
@@ -78,8 +80,9 @@ export function Settings() {
               <Icon name="arrow-right" size={18} className="muted" />
             </Link>
           </Card>
+          <Button variant="secondary" className="btn--block only-narrow" onClick={() => setLogout(true)}>Log out</Button>
         </div>
-        <div className="stack">
+        <div className="stack only-wide">
           <Card title="Card security">
             <p className="caption muted">To pause just your virtual card, use Freeze in the card controls.</p>
             <Button variant="secondary" to="/card" icon="card">Manage Virtual Card</Button>
@@ -96,7 +99,8 @@ export function Settings() {
       {sos && <SosConfirm onClose={() => setSos(false)} />}
       {logout && (
         <Modal title="Log out of VAloBank?" onClose={() => setLogout(false)} size="sm">
-          <p className="muted">You will need your password to log in again in this browser.</p>
+          <p className="muted only-wide">You will need your password to log in again in this browser.</p>
+          <p className="muted only-narrow">You will need your password or face verification to log in again on this phone.</p>
           <div className="row row--end">
             <Button variant="secondary" onClick={() => setLogout(false)}>Stay logged in</Button>
             <Button onClick={() => set({ auth: false })}>Log out</Button>
@@ -134,9 +138,10 @@ export function Locked() {
 
   return (
     <div className="locked">
+      <header className="locked__bar only-narrow"><Icon name="lock" size={20} /> SOS Lock</header>
       <main className="locked__card card">
         <h1 className="sr-only">VAloBank SOS Lock</h1>
-        <Logo light={false} />
+        <span className="only-wide"><Logo light={false} /></span>
         <StatusHero tone="danger" icon="lock" eyebrow="SOS Lock" title="Account locked">
           <p className="muted">Your cards, transfers and active sessions are protected.</p>
         </StatusHero>
@@ -145,7 +150,7 @@ export function Locked() {
           <li><span className="caption muted">Transfers</span><span className="strong">Blocked</span></li>
           <li><span className="caption muted">All devices</span><span className="strong">Signed out</span></li>
         </ul>
-        <p className="caption muted">Emergency lock · Main Account •••• {state.user.account}</p>
+        <p className="caption muted only-wide">Emergency lock · Main Account •••• {state.user.account}</p>
         <div className="stack stack--sm">
           <Button icon="lock" onClick={() => setMode('pin')}>Unlock with PIN</Button>
           <Button variant="secondary" icon="face" onClick={() => setMode('face')}>Verify with face</Button>
@@ -173,14 +178,16 @@ export function Locked() {
 export function Unlocked() {
   return (
     <Page title="SOS Lock" subtitle="Main Account">
-      <Card className="narrow stack">
-        <StatusHero eyebrow="Completed" title="Account unlocked">
-          <p className="muted">Access restored</p>
-        </StatusHero>
-        <ul className="status-grid">
-          <li><span className="caption muted">Cards</span><span className="strong pos">Unfrozen</span></li>
-          <li><span className="caption muted">Transfers</span><span className="strong pos">Enabled</span></li>
-        </ul>
+      <Card className="narrow stack success">
+        <div className="success__body">
+          <StatusHero eyebrow="Completed" title="Account unlocked">
+            <p className="muted success__big">Access restored</p>
+          </StatusHero>
+          <ul className="status-grid">
+            <li><span className="caption muted">Cards</span><span className="strong pos">Unfrozen</span></li>
+            <li><span className="caption muted">Transfers</span><span className="strong pos">Enabled</span></li>
+          </ul>
+        </div>
         <Button to="/settings">Return to Settings</Button>
       </Card>
     </Page>

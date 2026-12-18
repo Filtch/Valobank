@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Page } from '../Layout'
+import { Icon } from '../icons'
 import { fmtDate, rp, useStore } from '../store'
-import { AmountInput, Avatar, Button, Card, useToast } from '../ui'
+import { AmountInput, Avatar, Button, Card, useNarrow, useToast } from '../ui'
 
 const FRIENDS = [
   { initials: 'AP', first: 'Andi', name: 'Andi Pratama' },
@@ -12,6 +13,17 @@ const FRIENDS = [
   { initials: 'BU', first: 'Budi', name: 'Budi Santoso' },
 ]
 
+// "By item" (mobile Figma 10 Split Bill): each friend pays for what they ordered.
+const MENU = [
+  ['Ayam bakar', 75000],
+  ['Nasi goreng', 45000],
+  ['Sate ayam', 60000],
+  ['Mie goreng', 40000],
+  ['Es teh', 15000],
+]
+const DEFAULT_ITEM = { AP: 'Ayam bakar', DW: 'Nasi goreng', RA: 'Sate ayam', SN: 'Mie goreng', BU: 'Es teh' }
+const price = (item) => MENU.find(([n]) => n === item)[1]
+
 export default function SplitBill() {
   const { id } = useParams()
   const { state } = useStore()
@@ -20,8 +32,10 @@ export default function SplitBill() {
   const t = state.txns.find((x) => x.id === id)
   const meta = state.lastTransfer?.id === id ? state.lastTransfer : null
   const [picked, setPicked] = useState(['AP', 'DW', 'RA'])
-  const [mode, setMode] = useState('equal') // equal | custom
+  const [mode, setMode] = useState('equal') // equal | custom | item
   const [custom, setCustom] = useState({})
+  const [items, setItems] = useState(DEFAULT_ITEM)
+  const narrow = useNarrow()
   const [note, setNote] = useState('Dinner on Friday, thanks guys!')
 
   if (!t || t.amount >= 0)
@@ -40,7 +54,7 @@ export default function SplitBill() {
   const total = meta ? meta.amount : -t.amount
   const people = FRIENDS.filter((f) => picked.includes(f.initials))
   const each = Math.round(total / (people.length + 1))
-  const share = (f) => (mode === 'equal' ? each : custom[f.initials] ?? each)
+  const share = (f) => (mode === 'equal' ? each : mode === 'item' ? price(items[f.initials]) : custom[f.initials] ?? each)
   const others = people.reduce((a, f) => a + share(f), 0)
   const mine = total - others
   const err = !people.length ? 'Choose at least one friend.' : mine < 0 ? `Shares add up to more than ${rp(total)}.` : ''
@@ -71,10 +85,10 @@ export default function SplitBill() {
           <Card>
             <p className="caption muted">From your {t.kind.toLowerCase()} · {fmtDate(t.date)}</p>
             <p className="display-sm">{rp(total)}</p>
-            <p className="caption">{note || 'Shared payment'} · paid to {meta?.to ?? t.title}</p>
+            <p className="caption">{narrow ? 'Dinner with friends' : note || 'Shared payment'} · paid to {meta?.to ?? t.title}</p>
           </Card>
 
-          <Card title="Split with" action={<span className="caption muted">{people.length} selected</span>}>
+          <Card title="Split with" action={<span className="caption muted">{people.length} selected</span>} className={narrow ? 'card--bare' : ''}>
             <div className="recipients">
               {FRIENDS.map((f) => (
                 <button key={f.initials} type="button" className="recipient" aria-pressed={picked.includes(f.initials)} onClick={() => togglePick(f.initials)}>
@@ -86,6 +100,7 @@ export default function SplitBill() {
             <div className="chips" role="group" aria-label="How to split">
               <button type="button" className={'chip' + (mode === 'equal' ? ' chip--active' : '')} aria-pressed={mode === 'equal'} onClick={() => setMode('equal')}>Split equally</button>
               <button type="button" className={'chip' + (mode === 'custom' ? ' chip--active' : '')} aria-pressed={mode === 'custom'} onClick={() => setMode('custom')}>Custom amount</button>
+              {narrow && <button type="button" className={'chip' + (mode === 'item' ? ' chip--active' : '')} aria-pressed={mode === 'item'} onClick={() => setMode('item')}>By item</button>}
             </div>
           </Card>
         </div>
@@ -106,10 +121,20 @@ export default function SplitBill() {
                   <Avatar initials={f.initials} />
                   <span className="grow min0">
                     <span className="strong block">{f.name}</span>
-                    <span className="caption muted">Request will be sent</span>
+                    <span className="caption muted">Request will be sent{mode === 'item' && ` · ${rp(share(f))}`}</span>
                   </span>
                   {mode === 'equal' ? (
                     <span className="strong nowrap">{rp(each)}</span>
+                  ) : mode === 'item' ? (
+                    <span className="split-input">
+                      <label className="sr-only" htmlFor={'i-' + f.initials}>Item for {f.name}</label>
+                      <span className="select">
+                        <select id={'i-' + f.initials} value={items[f.initials]} onChange={(e) => setItems({ ...items, [f.initials]: e.target.value })}>
+                          {MENU.map(([n]) => <option key={n}>{n}</option>)}
+                        </select>
+                        <Icon name="chevron-down" size={16} />
+                      </span>
+                    </span>
                   ) : (
                     <span className="split-input">
                       <label className="sr-only" htmlFor={'s-' + f.initials}>Share for {f.name}</label>
@@ -121,7 +146,7 @@ export default function SplitBill() {
             </ul>
             {err && <p className="field-error" role="alert">{err}</p>}
           </Card>
-          <Card>
+          <Card className={narrow ? 'card--bare' : ''}>
             <label className="label" htmlFor="snote">Note for friends</label>
             <input id="snote" className="input" value={note} maxLength={80} onChange={(e) => setNote(e.target.value)} />
           </Card>

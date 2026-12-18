@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Notifications, Page } from '../Layout'
 import { Icon } from '../icons'
 import { newRef, nowIso, rp, useStore } from '../store'
-import { AmountInput, Avatar, Button, Card, Chips, Modal, useToast } from '../ui'
+import { AmountInput, Avatar, Button, Card, Chips, Modal, useNarrow, useToast } from '../ui'
 import { TxnGroups, TxnTable } from './History'
 import { DayDetail, ForecastChart, PaydayCalendar } from './Payday'
 
@@ -47,13 +47,14 @@ export function NewPocket({ onClose }) {
   const [name, setName] = useState('')
   const [target, setTarget] = useState(0)
   const [err, setErr] = useState('')
+  const narrow = useNarrow()
 
   if (step === 'type')
     return (
       <Modal title="New pocket" onClose={onClose}>
         <div className="stack stack--sm">
           <button type="button" className="list-link" onClick={() => nav('/pockets/family')}>
-            <span className="tile-icon"><Icon name="users" /></span>
+            <span className="tile-icon"><Icon name={narrow ? 'user' : 'users'} /></span>
             <span className="grow">
               <span className="strong block">Shared pocket</span>
               <span className="caption muted">Save as a group and approve large withdrawals.</span>
@@ -61,10 +62,10 @@ export function NewPocket({ onClose }) {
             <Icon name="arrow-right" size={18} />
           </button>
           <button type="button" className="list-link" onClick={() => setStep('personal')}>
-            <span className="tile-icon"><Icon name="wallet" /></span>
+            <span className="tile-icon"><Icon name={narrow ? 'receipt' : 'wallet'} /></span>
             <span className="grow">
               <span className="strong block">Personal pocket</span>
-              <span className="caption muted">Set a goal and track it in My Pockets.</span>
+              <span className="caption muted">{narrow ? 'Return to your existing personal pockets.' : 'Set a goal and track it in My Pockets.'}</span>
             </span>
             <Icon name="arrow-right" size={18} />
           </button>
@@ -245,6 +246,7 @@ export default function Dashboard() {
           </div>
           <p className="display">{masked ? 'Rp ••••••••' : rp(state.balance)}</p>
           <p className="balance__acct">Main Account · •••• {state.user.account}</p>
+          {masked && <p className="caption m-hero__privacy"><Icon name="eye-off" size={14} /> Privacy mode on · all amounts hidden</p>}
         </div>
       </section>
 

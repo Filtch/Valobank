@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Icon } from '../icons'
 import { fmtDate, fmtTime, rp } from '../store'
-import { KV, Modal, Toggle, download, useToast } from '../ui'
+import { KV, Modal, Toggle, download, useNarrow, useToast } from '../ui'
 
 const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
@@ -23,6 +23,7 @@ ${lines}
 
 export default function ShareReceipt({ t, meta, onClose }) {
   const toast = useToast()
+  const narrow = useNarrow()
   const [hideAcct, setHideAcct] = useState(true)
   const acct = meta ? (hideAcct ? '•••• ' + meta.acct.replace(/\D/g, '').slice(-4) : meta.acct) : null
   const amount = rp(meta ? meta.amount : Math.abs(t.amount))
@@ -52,7 +53,7 @@ export default function ShareReceipt({ t, meta, onClose }) {
   }
   const save = () => {
     download(`VAloBank-receipt-${t.id}.svg`, receiptSvg({ amount, rows }), 'image/svg+xml')
-    toast('Receipt image saved to Downloads')
+    toast(narrow ? 'Receipt image saved to Gallery' : 'Receipt image saved to Downloads')
   }
 
   return (
@@ -65,7 +66,7 @@ export default function ShareReceipt({ t, meta, onClose }) {
           <span className="display-sm">{amount}</span>
         </div>
         <div className="share-card__rows"><KV rows={rows} /></div>
-        <p className="caption pos center"><Icon name="shield-check" size={14} /> Verified by VAloShield</p>
+        <p className="caption pos center"><Icon name="shield-check" size={14} /> {narrow ? 'Verified by VAloShield · scan to check' : 'Verified by VAloShield'}</p>
       </div>
       {meta && <Toggle icon="lock" label="Hide account number" checked={hideAcct} onChange={setHideAcct} />}
       <div className="share-actions">
@@ -73,10 +74,10 @@ export default function ShareReceipt({ t, meta, onClose }) {
           <span className="quick__icon"><Icon name="message" /></span>WhatsApp
         </a>
         <button type="button" className="share-actions__item" onClick={share}>
-          <span className="quick__icon"><Icon name="share" /></span>Share
+          <span className="quick__icon"><Icon name="share" /></span>{narrow ? 'Story' : 'Share'}
         </button>
         <button type="button" className="share-actions__item" onClick={copy}>
-          <span className="quick__icon"><Icon name="copy" /></span>Copy text
+          <span className="quick__icon"><Icon name="copy" /></span>{narrow ? 'Copy link' : 'Copy text'}
         </button>
         <button type="button" className="share-actions__item" onClick={save}>
           <span className="quick__icon"><Icon name="download" /></span>Save image

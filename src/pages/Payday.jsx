@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Page } from '../Layout'
 import { Icon } from '../icons'
 import { rp } from '../store'
-import { Button, Card, KV, Modal } from '../ui'
+import { Button, Card, KV, Modal, useNarrow } from '../ui'
 
 // December 2026 plan from the Figma Payday Planner.
 export const EVENTS = {
@@ -43,9 +43,10 @@ export function ForecastChart({ compact }) {
 
 export function DayDetail({ day, onClose }) {
   const e = EVENTS[day]
+  const narrow = useNarrow()
   return (
     <Modal title={`${day} December`} onClose={onClose} size="sm">
-      <span className={`badge badge--${e.type === 'payday' ? 'success' : e.type === 'low' ? 'danger' : 'neutral'}`}>{e.tag}</span>
+      {narrow ? <p className="muted">{e.tag}</p> : <span className={`badge badge--${e.type === 'payday' ? 'success' : e.type === 'low' ? 'danger' : 'neutral'}`}>{e.tag}</span>}
       <KV
         rows={[
           [e.title, rp(e.amount, true), e.amount > 0 ? 'pos' : ''],
@@ -99,6 +100,7 @@ export function PaydayCalendar({ onPick }) {
 
 export default function Payday() {
   const [day, setDay] = useState(null)
+  const narrow = useNarrow()
   return (
     <Page title="Payday Planner" subtitle="December 2026">
       <div className="grid grid--main">
@@ -107,9 +109,18 @@ export default function Payday() {
         </Card>
         <div className="stack">
           <Card title="Estimated balance">
-            <p className="caption muted">Cash flow over the current month. The dashed line is your protected balance.</p>
+            <p className="caption muted">{narrow ? 'Cash flow over the current month.' : 'Cash flow over the current month. The dashed line is your protected balance.'}</p>
             <ForecastChart />
           </Card>
+          {narrow ? (
+            <>
+              <p className="banner banner--rose">
+                <Icon name="shield-check" size={18} />
+                <span><span className="strong block">Balance forecast</span>On the 23rd your balance drops to {rp(1200000)}</span>
+              </p>
+              <Button variant="secondary" onClick={() => setDay(23)}>View 23 December</Button>
+            </>
+          ) : (
           <Card className="card--alert">
             <div className="row row--top">
               <Icon name="alert" className="text-danger" />
@@ -122,6 +133,8 @@ export default function Payday() {
               </div>
             </div>
           </Card>
+          )}
+          {!narrow && (
           <Card title="This month">
             <ul className="list-plain list-rows">
               {Object.entries(EVENTS).map(([d, e]) => (
@@ -138,6 +151,7 @@ export default function Payday() {
               ))}
             </ul>
           </Card>
+          )}
         </div>
       </div>
       {day && <DayDetail day={day} onClose={() => setDay(null)} />}

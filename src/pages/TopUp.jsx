@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Page } from '../Layout'
 import { Icon } from '../icons'
 import { FEE, fmtDate, fmtTime, rp, useStore } from '../store'
-import { AmountInput, Avatar, Button, Card, Chips, KV, PinModal, StatusHero } from '../ui'
+import { AmountInput, Avatar, Button, Card, Chips, KV, PinModal, StatusHero, useNarrow } from '../ui'
 import { Limits, Processing, StaySafe } from './Transfer'
 
 const WALLETS = [
@@ -13,9 +14,17 @@ const WALLETS = [
   { initials: 'LA', name: 'LinkAja' },
 ]
 const PER_TXN = 10000000
+// Saved e-wallet contacts from the mobile Figma (6 Top Up).
+const CONTACTS = [
+  { initials: 'BR', first: 'Brill', name: 'Brilliansya Rama Joseph', phone: '0812 3456 7890' },
+  { initials: 'RA', first: 'Rama', name: 'Rama Joseph', phone: '0813 9087 2214' },
+]
+const digitsOf = (p) => p.replace(/\D/g, '')
 
 export default function TopUp() {
-  const { state, pay } = useStore()
+  const { state, set, pay } = useStore()
+  const nav = useNavigate()
+  const narrow = useNarrow()
   const [wallet, setWallet] = useState(WALLETS[0])
   const [phone, setPhone] = useState(state.user.phone)
   const [amount, setAmount] = useState(500000)
@@ -25,6 +34,8 @@ export default function TopUp() {
 
   const digits = phone.replace(/\D/g, '')
   const phoneOk = /^08\d{8,11}$/.test(digits)
+  const contact = CONTACTS.find((c) => digitsOf(c.phone) === digits)
+  const owner = narrow ? contact?.name ?? `${wallet.name} •••• ${digits.slice(-4)}` : state.user.name
   const total = amount + FEE
   const err =
     amount < 10000 ? 'Minimum top up is Rp 10.000.'
@@ -36,6 +47,11 @@ export default function TopUp() {
     setStep('processing')
     setTimeout(() => {
       const t = pay({ title: `Top Up ${wallet.name}`, kind: 'Top Up', amount: -total })
+      if (narrow) {
+        // Mobile shows the shared Receipt page with history, as in Figma "7 Top Up Success".
+        set({ lastTransfer: { id: t.id, to: owner, bank: wallet.name, acct: phone, amount, fee: FEE, date: t.date } })
+        return nav('/receipt/' + t.id)
+      }
       setDone(t)
       setStep('done')
     }, 1500)
@@ -84,18 +100,32 @@ export default function TopUp() {
               <Icon name="landmark" />
               <div>
                 <p className="strong">From · Main Account •••• {state.user.account}</p>
-                <p className="caption muted">Available balance {rp(state.balance)}</p>
+                <p className="caption muted">{narrow ? 'Available' : 'Available balance'} {rp(state.balance)}</p>
               </div>
             </div>
             <fieldset className="field">
               <legend className="h3">Choose e-wallet</legend>
-              <div className="recipients">
-                {WALLETS.map((w) => (
+              <div className={'recipients' + (narrow ? ' recipients--grid' : '')}>
+                {(narrow ? WALLETS.slice(0, 3) : WALLETS).map((w) => (
                   <button key={w.name} type="button" className="recipient" aria-pressed={wallet === w} onClick={() => setWallet(w)}>
                     <Avatar initials={w.initials} active={wallet === w} />
                     {w.name}
                   </button>
                 ))}
+                {narrow && (
+                  <>
+                    <button type="button" className="recipient recipient--break" onClick={() => (setPhone(''), setTimeout(() => document.getElementById('phone')?.focus()))}>
+                      <span className="avatar avatar--md avatar--dashed" aria-hidden="true"><Icon name="plus" /></span>
+                      New
+                    </button>
+                    {CONTACTS.map((c) => (
+                      <button key={c.initials} type="button" className="recipient" aria-pressed={contact === c} onClick={() => setPhone(c.phone)}>
+                        <Avatar initials={c.initials} />
+                        {c.first}
+                      </button>
+                    ))}
+                  </>
+                )}
               </div>
             </fieldset>
             <div className="field">
@@ -106,7 +136,7 @@ export default function TopUp() {
               </div>
               <p id="phone-status" className="caption" aria-live="polite">
                 {phoneOk
-                  ? <span className="pos strong">{state.user.name} · {wallet.name} account verified</span>
+                  ? <span className="pos strong">{owner} · {narrow ? 'Account verified' : `${wallet.name} account verified`}</span>
                   : <span className={touched ? 'text-danger' : 'muted'}>Enter a phone number starting with 08.</span>}
               </p>
             </div>
@@ -118,10 +148,12 @@ export default function TopUp() {
             </div>
           </div>
         </Card>
-        <div className="stack">
-          <Limits perTxn={PER_TXN} daily={20000000} feeLabel="Admin fee" />
-          <StaySafe>Top-ups go to the e-wallet registered to this phone number. Check the account name before you continue.</StaySafe>
-        </div>
+        {!narrow && (
+          <div className="stack">
+            <Limits perTxn={PER_TXN} daily={20000000} feeLabel="Admin fee" />
+            <StaySafe>Top-ups go to the e-wallet registered to this phone number. Check the account name before you continue.</StaySafe>
+          </div>
+        )}
       </div>
       {step === 'pin' && (
         <PinModal title="Confirm top up" confirmLabel="Confirm top up" onClose={() => setStep('form')} onSuccess={confirm}>
